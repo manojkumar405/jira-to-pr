@@ -1,0 +1,73 @@
+# Server Configuration
+server:
+  port: 8080
+
+# Spring Configuration
+spring:
+  application:
+    name: jira-to-pr-agent
+  datasource:
+    url: jdbc:h2:mem:jirato;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# Jira-to-PR Configuration
+jira-to-pr:
+  workflow:
+    max-review-iterations: 5
+    confidence-threshold: 80
+    timeout-minutes: 120
+  ai:
+    provider: openai
+    model: gpt-4
+    api-key: ${AI_API_KEY:}
+    max-tokens: 4096
+    temperature: 0.7
+  platforms:
+    jira:
+      url: ${JIRA_URL:}
+      username: ${JIRA_USERNAME:}
+      token: ${JIRA_TOKEN:}
+    confluence:
+      url: ${CONFLUENCE_URL:}
+      username: ${CONFLUENCE_USERNAME:}
+      token: ${CONFLUENCE_TOKEN:}
+    github:
+      token: ${GITHUB_TOKEN:}
+    gitlab:
+      url: ${GITLAB_URL:}
+      token: ${GITLAB_TOKEN:}
+    bitbucket:
+      url: ${BITBUCKET_URL:}
+      username: ${BITBUCKET_USERNAME:}
+      token: ${BITBUCKET_TOKEN:}
+
+# Logging
+logging:
+  level:
+    dev.manoj.jirato.pr: INFO
+    org.springframework: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

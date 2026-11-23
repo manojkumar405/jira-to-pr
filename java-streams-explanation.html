@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Streams: Collectors.collectingAndThen & Comparator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.7;
+            color: #333;
+            background-color: #f5f7fa;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+            padding: 48px;
+        }
+        h1 {
+            font-size: 2em;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 12px;
+        }
+        h2 {
+            font-size: 1.5em;
+            color: #2980b9;
+            margin-top: 40px;
+            margin-bottom: 16px;
+        }
+        h3 {
+            font-size: 1.2em;
+            color: #34495e;
+            margin-top: 24px;
+            margin-bottom: 12px;
+        }
+        p {
+            margin-bottom: 16px;
+            color: #555;
+        }
+        code {
+            background: #f0f4f8;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95em;
+            color: #e74c3c;
+        }
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+        }
+        .keyword { color: #e74c3c; }
+        .type { color: #f39c12; }
+        .string { color: #2ecc71; }
+        .method { color: #3498db; }
+        .comment { color: #95a5a6; font-style: italic; }
+        ul, ol {
+            margin: 16px 0;
+            padding-left: 28px;
+        }
+        li {
+            margin-bottom: 8px;
+            color: #555;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        th {
+            background-color: #3498db;
+            color: #fff;
+        }
+        tr:nth-child(even) {
+            background-color: #f0f4f8;
+        }
+        .analogy {
+            background: #fff9e6;
+            border-left: 4px solid #f39c12;
+            padding: 16px 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .analogy-title {
+            font-weight: bold;
+            color: #e67e22;
+            margin-bottom: 8px;
+        }
+        .output {
+            background: #1a1a2e;
+            color: #00ff88;
+            padding: 16px 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            margin: 16px 0;
+        }
+        .section-divider {
+            border: none;
+            border-top: 2px dashed #bdc3c7;
+            margin: 40px 0;
+        }
+        footer {
+            margin-top: 48px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            color: #999;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Java Streams: <code>Collectors.collectingAndThen</code> &amp; <code>Comparator</code></h1>
+        <p>A detailed explanation of grouping vehicles by year and sorting by make using Java Streams API.</p>
+
+        <h2>The Problem</h2>
+        <p>Given a list of vehicles, <strong>group them by year</strong> and then <strong>sort each group alphabetically by make</strong>.</p>
+
+        <h2>The Solution Code</h2>
+        <pre><code><span class="keyword">Map</span>&lt;<span class="type">Integer</span>, <span class="type">List</span>&lt;<span class="type">Vehicle</span>&gt;&gt; vehiclesByYear = vehicles.stream()
+    .collect(<span class="method">Collectors.groupingBy</span>(
+        <span class="type">Vehicle</span>::getYear,
+        <span class="method">Collectors.collectingAndThen</span>(
+            <span class="method">Collectors.toList</span>(),
+            list -> list.stream()
+                .<span class="method">sorted</span>(<span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake))
+                .<span class="method">collect</span>(<span class="method">Collectors.toList</span>())
+        )
+    ));</code></pre>
+
+        <hr class="section-divider">
+
+        <h2>1. <code>Collectors.collectingAndThen</code> — Detailed Explanation</h2>
+
+        <p><code>collectingAndThen</code> is a <strong>two-step collector</strong> that lets you perform an action <em>after</em> the collection is complete. Think of it as <strong>"collect first, then finish."</strong></p>
+
+        <h3>Signature</h3>
+        <pre><code><span class="method">Collectors.collectingAndThen</span>(
+    <span class="type">Collector</span>&lt;<span class="type">T</span>, ?, <span class="type">R</span>&gt; downstream,
+    <span class="type">Function</span>&lt;<span class="type">R</span>, <span class="type">RR</span>&gt; finisher
+)</code></pre>
+
+        <p>It takes two arguments:</p>
+        <ol>
+            <li><strong><code>downstream</code></strong> — a collector that accumulates elements into an intermediate result.</li>
+            <li><strong><code>finisher</code></strong> — a function that transforms that intermediate result into the final result.</li>
+        </ol>
+
+        <h3>How it works (step by step)</h3>
+        <p>In our code:</p>
+        <pre><code><span class="method">Collectors.collectingAndThen</span>(
+    <span class="method">Collectors.toList</span>(),                          <span class="comment">// Step 1: collect into a List</span>
+    list -> list.stream()                         <span class="comment">// Step 2: transform the list</span>
+        .<span class="method">sorted</span>(<span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake))
+        .<span class="method">collect</span>(<span class="method">Collectors.toList</span>())
+)</code></pre>
+
+        <ul>
+            <li><strong>Step 1 (Collect):</strong> All vehicles for a given year are gathered into a <code>List&lt;Vehicle&gt;</code>. At this point, the list is unsorted.</li>
+            <li><strong>Step 2 (Finisher):</strong> The finisher function receives that list, sorts it by make, and returns a new sorted list.</li>
+        </ul>
+
+        <div class="analogy">
+            <div class="analogy-title">🍳 Real-world Analogy</div>
+            <p>Imagine you're collecting ingredients for a recipe:</p>
+            <ul>
+                <li><strong><code>toList()</code></strong> = gather all ingredients into a bowl.</li>
+                <li><strong><code>finisher</code></strong> = once all ingredients are in the bowl, mix them together.</li>
+            </ul>
+            <p>The mixing only happens <em>after</em> all ingredients are collected — you can't mix while still gathering.</p>
+        </div>
+
+        <h3>Other Common Use Cases</h3>
+
+        <p><strong>Trimming a collected string:</strong></p>
+        <pre><code><span class="type">String</span> result = stream.collect(
+    <span class="method">Collectors.collectingAndThen</span>(
+        <span class="method">Collectors.joining</span>(<span class="string">", "</span>),
+        s -> s.<span class="method">trim</span>()                    <span class="comment">// trim after joining</span>
+    )
+);</code></pre>
+
+        <p><strong>Converting to unmodifiable list:</strong></p>
+        <pre><code><span class="type">List</span>&lt;<span class="type">Vehicle</span>&gt; result = stream.collect(
+    <span class="method">Collectors.collectingAndThen</span>(
+        <span class="method">Collectors.toList</span>(),
+        <span class="type">Collections</span>::unmodifiableList   <span class="comment">// wrap in unmodifiable list</span>
+    )
+);</code></pre>
+
+        <p><strong>Getting the size:</strong></p>
+        <pre><code><span class="type">int</span> count = stream.collect(
+    <span class="method">Collectors.collectingAndThen</span>(
+        <span class="method">Collectors.toList</span>(),
+        <span class="type">List</span>::size                       <span class="comment">// return size instead of list</span>
+    )
+);</code></pre>
+
+        <hr class="section-divider">
+
+        <h2>2. <code>Comparator</code> Class — Detailed Explanation</h2>
+
+        <p><code>Comparator</code> is the backbone of sorting in Java. It defines <em>how</em> two objects are compared.</p>
+
+        <h3><code>Comparator.comparing</code> — The Key Extractor Pattern</h3>
+        <p>This is the most commonly used method. It extracts a key from each object and compares based on that key.</p>
+        <pre><code><span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake)</code></pre>
+        <p>This means: <em>"When comparing two vehicles, compare them by their <code>make</code> field."</em></p>
+        <p>Under the hood, it does this:</p>
+        <pre><code><span class="comment">// Equivalent to writing manually:</span>
+<span class="type">Comparator</span>&lt;<span class="type">Vehicle</span>&gt; comp = (v1, v2) -> v1.<span class="method">getMake</span>().<span class="method">compareTo</span>(v2.<span class="method">getMake</span>());</code></pre>
+
+        <h3>Chaining Comparators</h3>
+        <p>You can chain multiple comparators for multi-level sorting:</p>
+        <pre><code><span class="comment">// Sort by year first, then by make if years are equal</span>
+<span class="type">Comparator</span>&lt;<span class="type">Vehicle</span>&gt; comp = <span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getYear)
+    .<span class="method">thenComparing</span>(<span class="type">Vehicle</span>::getMake);</code></pre>
+
+        <h3>Common <code>Comparator</code> Factory Methods</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Example</th>
+                    <th>What it does</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>comparing()</code></td>
+                    <td><code>Comparator.comparing(Vehicle::getMake)</code></td>
+                    <td>Compares by a key extractor</td>
+                </tr>
+                <tr>
+                    <td><code>comparingInt()</code></td>
+                    <td><code>Comparator.comparingInt(Vehicle::getYear)</code></td>
+                    <td>Optimized for <code>int</code> keys</td>
+                </tr>
+                <tr>
+                    <td><code>reverseOrder()</code></td>
+                    <td><code>Comparator.reverseOrder()</code></td>
+                    <td>Reverses natural order</td>
+                </tr>
+                <tr>
+                    <td><code>nullsFirst()</code></td>
+                    <td><code>Comparator.nullsFirst(...)</code></td>
+                    <td>Puts nulls at the beginning</td>
+                </tr>
+                <tr>
+                    <td><code>nullsLast()</code></td>
+                    <td><code>Comparator.nullsLast(...)</code></td>
+                    <td>Puts nulls at the end</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Reversing a Comparator</h3>
+        <pre><code><span class="comment">// Sort by make in descending order (Z to A)</span>
+.<span class="method">sorted</span>(<span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake).<span class="method">reversed</span>())</code></pre>
+
+        <h3>Example: Sorting vehicles in different ways</h3>
+        <pre><code><span class="comment">// By make (ascending)</span>
+vehicles.<span class="method">sort</span>(<span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake));
+
+<span class="comment">// By year (descending)</span>
+vehicles.<span class="method">sort</span>(<span class="method">Comparator.comparingInt</span>(<span class="type">Vehicle</span>::getYear).<span class="method">reversed</span>());
+
+<span class="comment">// By year, then by make within the same year</span>
+vehicles.<span class="method">sort</span>(<span class="method">Comparator.comparingInt</span>(<span class="type">Vehicle</span>::getYear)
+    .<span class="method">thenComparing</span>(<span class="type">Vehicle</span>::getMake));</code></pre>
+
+        <hr class="section-divider">
+
+        <h2>Putting It All Together</h2>
+
+        <p>In our code, these two concepts work together:</p>
+        <pre><code><span class="method">Collectors.collectingAndThen</span>(
+    <span class="method">Collectors.toList</span>(),                          <span class="comment">// Collect all vehicles for a year</span>
+    list -> list.stream()
+        .<span class="method">sorted</span>(<span class="method">Comparator.comparing</span>(<span class="type">Vehicle</span>::getMake))  <span class="comment">// Sort by make</span>
+        .<span class="method">collect</span>(<span class="method">Collectors.toList</span>())
+)</code></pre>
+
+        <ul>
+            <li><strong><code>collectingAndThen</code></strong> ensures the sorting happens <em>after</em> all vehicles for that year are collected.</li>
+            <li><strong><code>Comparator.comparing</code></strong> defines <em>how</em> to sort — by the <code>make</code> field alphabetically.</li>
+        </ul>
+
+        <div class="analogy">
+            <div class="analogy-title">📚 Library Analogy</div>
+            <p>Think of it like organizing books in a library:</p>
+            <ol>
+                <li><strong>Group by year</strong> → put all 2020 books on one shelf, all 2021 books on another.</li>
+                <li><strong>Sort by make</strong> → on each shelf, arrange the books alphabetically by author.</li>
+            </ol>
+        </div>
+
+        <h3>Output</h3>
+        <div class="output">
+            Year: 2020<br>
+            &nbsp;&nbsp;BMW X5<br>
+            &nbsp;&nbsp;Chevrolet Camaro<br>
+            &nbsp;&nbsp;Ford Mustang<br>
+            Year: 2021<br>
+            &nbsp;&nbsp;Audi A4<br>
+            &nbsp;&nbsp;Honda Civic<br>
+            &nbsp;&nbsp;Toyota Camry
+        </div>
+
+        <h3>Key Takeaway</h3>
+        <p>The pattern <code>groupingBy(key, collectingAndThen(toList(), list -> sorted list))</code> is a common Java Streams idiom when you need to <strong>group and then transform</strong> each group (sort, filter, reverse, etc.).</p>
+
+        <footer>
+            <p>Generated for Spring Boot Demo — Java Streams Tutorial</p>
+        </footer>
+    </div>
+</body>
+</html>

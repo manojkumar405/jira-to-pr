@@ -1,0 +1,214 @@
+# Advanced Overrides for Jira-to-PR Agent Framework
+#
+# IMPORTANT: This file is OPTIONAL. The framework reads your project rules from
+# Markdown documentation files first (CONTRIBUTING.md, CODING_STANDARDS.md, etc.).
+#
+# Use this YAML file only for advanced overrides that Markdown can't express:
+# - Agent-specific prompt overrides
+# - Exception rules for specific files/packages
+# - Precise numeric thresholds
+#
+# Priority: Markdown rules OVERRIDE this file. Use YAML to supplement, not replace.
+#
+# Documentation: PROJECT_CUSTOMIZATION_GUIDE.md
+
+projectName: "My Spring Boot Application"
+description: "E-commerce backend service built with Spring Boot, handling orders, payments, and inventory."
+
+# Global instructions appended to ALL agent prompts
+globalInstructions: |
+  This is a production-critical service. All changes must be backward-compatible.
+  Never break existing API contracts without explicit migration plans.
+  The team follows trunk-based development with feature flags for risky changes.
+
+# Files and directories agents should NOT modify
+ignorePatterns:
+  - "src/main/java/com/example/config/SecurityConfig.java"
+  - "src/main/resources/application-prod.yml"
+  - "**/generated/**"
+  - "docs/**"
+  - "*.md"
+
+# Coding standards enforced by Executor and Code Reviewer agents
+codingStandards:
+  styleGuide: |
+    Follow Google Java Style Guide. Use 4-space indentation. No tabs.
+  namingConventions: |
+    - Classes: PascalCase (e.g., OrderService)
+    - Methods: camelCase (e.g., processOrder)
+    - Constants: UPPER_SNAKE_CASE (e.g., MAX_RETRY_COUNT)
+    - Test classes: Suffix with "Test" (e.g., OrderServiceTest)
+  formattingRules: |
+    - Max line length: 120 characters
+    - Use try-with-resources for all resource handling
+    - No wildcard imports
+  documentationRequirements: |
+    - All public methods must have Javadoc
+    - Complex business logic must have inline comments explaining the "why"
+  importOrder: |
+    1. java.* / javax.*
+    2. org.springframework.*
+    3. com.example.*
+    4. other third-party
+  maxLineLength: 120
+  maxMethodLength: 50
+  maxClassLength: 500
+  bannedPatterns:
+    - "System.out.println"
+    - "e.printStackTrace()"
+    - "@SuppressWarnings(\"all\")"
+    - "catch (Exception e) {}"
+  requiredAnnotations:
+    - "@Service on service classes"
+    - "@Repository on repository classes"
+    - "@RestController on controller classes"
+    - "@Transactional on service methods that modify data"
+
+# Architecture rules enforced by Planner, Executor, and Reviewer agents
+architectureRules:
+  layerStructure: |
+    Strict layered architecture:
+    - Controller (REST endpoints) → Service (business logic) → Repository (data access) → Entity (JPA models)
+    - Controllers must NOT access repositories directly
+    - Services must NOT depend on controllers
+  dependencyRules: |
+    - No circular dependencies between packages
+    - External API calls must go through dedicated client interfaces
+  designPatterns: |
+    - Use Repository pattern for data access
+    - Use DTO pattern for API request/response objects
+    - Use Strategy pattern for pluggable behaviors (payment methods, notification channels)
+  frameworkConventions: |
+    - Spring Boot 3.x with Java 21
+    - Use Spring Data JPA for database access
+    - Use Spring Validation for input validation
+    - Use MapStruct for DTO mapping
+  databaseConventions: |
+    - All entities must have: id (UUID), createdAt, updatedAt
+    - Use @Version for optimistic locking
+    - Never use native SQL unless absolutely necessary
+  apiConventions: |
+    - RESTful endpoints with proper HTTP methods
+    - Return ResponseEntity with appropriate status codes
+    - Use @Valid for request body validation
+    - All error responses must use ProblemDetail (RFC 7807)
+  securityRequirements: |
+    - All endpoints require authentication unless explicitly marked @Anonymous
+    - Never log sensitive data (passwords, tokens, PII)
+    - Use parameterized queries only (no string concatenation for SQL)
+  bannedDependencies:
+    - "commons-lang (use commons-lang3)"
+    - "joda-time (use java.time)"
+    - "guava (use standard Java libraries)"
+
+# Override specific agent prompts
+promptOverrides:
+  planner: |
+    When creating implementation plans, always consider:
+    - Database migration impact
+    - API versioning if breaking changes are needed
+    - Feature flag strategy for gradual rollout
+  executor: |
+    When implementing code:
+    - Always create DTOs for API endpoints, never expose entities directly
+    - Use record classes for simple data carriers where possible
+    - Follow the existing exception handling pattern (CustomException → @ControllerAdvice)
+  codeReviewer: |
+    Pay special attention to:
+    - N+1 query problems in repository methods
+    - Missing @Transactional annotations
+    - Thread safety in shared state
+    - Proper use of Optional instead of null checks
+
+# Test configuration for TestGenerator agent
+testConfig:
+  framework: "JUnit 5 with Mockito"
+  testNamingConvention: |
+    Method names should follow: should<ExpectedBehavior>When<Condition>()
+    Example: shouldReturnOrderWhenIdIsValid()
+  mockStrategy: |
+    - Mock external services (payment gateways, email services)
+    - Use @DataJpaTest for repository tests
+    - Use @WebMvcTest for controller tests
+    - Use @SpringBootTest for integration tests
+  coverageThreshold: 85.0
+  requireUnitTests: true
+  requireIntegrationTests: true
+  testAnnotations:
+    - "ExtendWith(MockitoExtension.class) for unit tests"
+    - "DataJpaTest for repository tests"
+  testStructure: |
+    Tests should follow Arrange-Act-Assert pattern:
+    1. Arrange: Set up mocks and test data
+    2. Act: Call the method under test
+    3. Assert: Verify results and interactions
+
+# Code review specific rules
+codeReviewConfig:
+  focusAreas: |
+    - Business logic correctness
+    - Error handling completeness
+    - Input validation
+  securityChecks: |
+    - SQL injection prevention
+    - XSS prevention in responses
+    - Proper authentication checks
+    - No hardcoded credentials
+  performanceChecks: |
+    - Database query optimization
+    - Proper use of caching
+    - No N+1 queries
+    - Stream API usage for large collections
+  styleChecks: |
+    - Consistent with existing codebase style
+    - Proper exception handling
+    - No dead code
+  minConfidenceScore: 85
+  requiredChecks:
+    - "Verify all new methods have tests"
+    - "Check for proper logging levels"
+    - "Ensure DTOs are used, not entities in API"
+  bannedPatterns:
+    - "Optional.get() without isPresent() check"
+    - "Raw SQL queries"
+    - "Synchronized blocks without documentation"
+
+# Exceptions to standard rules
+exceptionRules:
+  - rule: "Legacy code in /legacy/ package may use older patterns"
+    reason: "Migration in progress; full refactor planned for Q2"
+    affectedPackages:
+      - "com.example.legacy"
+  - rule: "Performance-critical methods may exceed maxMethodLength"
+    reason: "Complex algorithm requires longer methods"
+    affectedFiles:
+      - "src/main/java/com/example/service/InventoryCalculationService.java"
+
+# Repository metadata for context-aware agents
+repositoryInfo:
+  primaryLanguage: "Java 21"
+  buildTool: "Maven"
+  packageManager: "Maven Central"
+  ciCdPipeline: "GitHub Actions with automated testing and deployment"
+  branchStrategy: "Trunk-based development with short-lived feature branches"
+  prTemplate: |
+    ## Type of Change
+    - [ ] Bug fix
+    - [ ] New feature
+    - [ ] Breaking change
+    - [ ] Documentation update
+
+    ## Description
+    <!-- Describe your changes -->
+
+    ## Testing
+    <!-- Describe the tests you added/modified -->
+
+    ## Screenshots (if applicable)
+    <!-- Add screenshots for UI changes -->
+
+    ## Checklist
+    - [ ] My code follows the project style guidelines
+    - [ ] I have performed a self-review
+    - [ ] I have commented my code
+    - [ ] I have added tests that prove my fix/feature works

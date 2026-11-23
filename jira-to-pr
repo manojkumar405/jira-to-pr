@@ -1,0 +1,23 @@
+#!/bin/bash
+# Jira-to-PR CLI Launcher Script
+# Usage: ./jira-to-pr [command] [options]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JAR_DIR="$SCRIPT_DIR/target"
+LIB_DIR="$JAR_DIR/lib"
+
+# Find the CLI JAR
+CLI_JAR="$JAR_DIR/spring-boot-demo-0.0.1-SNAPSHOT-cli.jar"
+
+if [ ! -f "$CLI_JAR" ]; then
+    echo "CLI JAR not found. Building..."
+    cd "$SCRIPT_DIR"
+    ./mvnw package -DskipTests -q
+    if [ $? -ne 0 ]; then
+        echo "Build failed!"
+        exit 1
+    fi
+fi
+
+# Run the CLI
+java -jar "$CLI_JAR" "$@"

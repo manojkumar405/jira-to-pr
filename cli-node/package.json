@@ -1,0 +1,29 @@
+{
+  "name": "jira-to-pr-cli",
+  "version": "1.0.0",
+  "description": "CLI tool for Jira-to-PR Agent Orchestration Framework",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "jira-to-pr": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "test": "node test/cli-test.js",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "chalk": "^5.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
