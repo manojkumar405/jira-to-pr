@@ -76,7 +76,7 @@ Researcher → Planner → Reviewer (loop) → Executor → Test Generator
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/jira-to-pr.git
+git clone https://github.com/manojkumar405/jira-to-pr.git
 cd jira-to-pr
 
 # Build the project
@@ -360,6 +360,6 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/your-username/jira-to-pr/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-username/jira-to-pr/discussions)
-- **Email**: manoj@example.com
+- **Issues**: [GitHub Issues](https://github.com/manojkumar405/jira-to-pr/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/manojkumar405/jira-to-pr/discussions)
+- **Email**: manojmalathkar@gmail.com
